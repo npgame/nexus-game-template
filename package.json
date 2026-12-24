@@ -9,7 +9,8 @@
     "build:ui": "vite build -c vite.config.ui.ts",
     "typecheck": "tsc --noEmit && tsc -p worker/tsconfig.json",
     "dev": "wrangler dev -c worker/wrangler.toml",
-    "deploy": "wrangler deploy -c worker/wrangler.toml"
+    "deploy": "wrangler deploy -c worker/wrangler.toml",
+    "test:worker": "node scripts/test-worker.mjs"
   },
   "dependencies": {
     "@nexusgame/game-sdk": "^4.1.0"

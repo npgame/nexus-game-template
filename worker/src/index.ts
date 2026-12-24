@@ -13,6 +13,7 @@ import {
 } from '@nexusgame/game-sdk';
 import logic from '../../logic/index';
 import type { TemplateState } from '../../logic/index';
+import { buildPerspectiveBatch, PerspectiveBatchError } from './perspective-batch';
 
 type AssetFetcher = { fetch: (request: Request) => Promise<Response> };
 
@@ -60,6 +61,7 @@ app.get('/metadata', (c) => {
   const uiBaseUrl = c.env.UI_BASE_URL || new URL(c.req.url).origin;
   return c.json({
     ...metadata,
+    perspectiveBatch: 1,
     ui: {
       mode: 'url',
       url: `${uiBaseUrl}/game-ui.html`,
@@ -119,6 +121,33 @@ app.post('/perspective', async (c) => {
       now_ms: 0,
     }));
   } catch (error: any) {
+    return c.json({ error: error.message }, 400);
+  }
+});
+
+app.post('/perspectives', async (c) => {
+  let body: {
+    state?: TemplateState;
+    roleIds?: unknown;
+    ctx?: PerspectiveContext;
+  };
+  try {
+    body = await c.req.json();
+  } catch {
+    return c.json({ error: '请求体不是有效 JSON' }, 400);
+  }
+  try {
+    const payload = buildPerspectiveBatch(
+      logic,
+      body.state as TemplateState,
+      body.roleIds,
+      body.ctx ?? { timers: [], now_ms: 0 },
+    );
+    return c.body(payload, 200, { 'Content-Type': 'application/json; charset=utf-8' });
+  } catch (error: any) {
+    if (error instanceof PerspectiveBatchError) {
+      return c.json({ error: error.message }, error.status);
+    }
     return c.json({ error: error.message }, 400);
   }
 });
