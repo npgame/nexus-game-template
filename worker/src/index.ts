@@ -3,13 +3,17 @@ import { cors } from 'hono/cors';
 import {
   handleApply,
   handleInit,
+  handleMigrateProfile,
   handlePerspective,
+  handleSettlement,
   handleTurnState,
   type ActionSpec,
   type ApplyContext,
   type GameEvent,
   type InitContext,
   type PerspectiveContext,
+  type ProfileInput,
+  type TurnOutcome,
 } from '@nexusgame/game-sdk';
 import logic from '../../logic/index';
 import type { TemplateState } from '../../logic/index';
@@ -160,6 +164,33 @@ app.post('/state-prompt', async (c) => {
         ? logic.generateStatePrompt(body.perspective, body.actions ?? { actions: [] })
         : undefined;
     return c.json({ statePrompt });
+  } catch (error: any) {
+    return c.json({ error: error.message }, 400);
+  }
+});
+
+// 只有在元数据声明了 progression 后才需要实现；未声明时这些端点不会被调用。
+app.post('/migrate-profile', async (c) => {
+  const body = await c.req.json<{
+    profile: ProfileInput;
+    targetVersion: number;
+    roleId?: string | null;
+  }>();
+  try {
+    return c.json(handleMigrateProfile(logic, body.profile, body.targetVersion));
+  } catch (error: any) {
+    return c.json({ error: error.message }, 400);
+  }
+});
+
+app.post('/settlement', async (c) => {
+  const body = await c.req.json<{
+    state: TemplateState;
+    outcome: TurnOutcome;
+    roleIds: string[];
+  }>();
+  try {
+    return c.json(handleSettlement(logic, body.state, body.outcome ?? {}, body.roleIds ?? []));
   } catch (error: any) {
     return c.json({ error: error.message }, 400);
   }

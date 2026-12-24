@@ -13,7 +13,7 @@
     "test:worker": "node scripts/test-worker.mjs"
   },
   "dependencies": {
-    "@nexusgame/game-sdk": "^4.1.0"
+    "@nexusgame/game-sdk": "4.3.0-rc.0"
   },
   "devDependencies": {
     "@types/react": "^18.3.3",
