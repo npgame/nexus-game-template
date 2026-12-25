@@ -228,3 +228,24 @@ test('single-role /perspective and /metadata stay compatible', async () => {
 function throwNotUsed(): never {
   throw new Error('not used in this test');
 }
+
+
+test('SDK 4.3 routes migrate profiles and settle per role', async () => {
+  const hooks = logic as GameLogic<ReturnType<typeof templateState>>;
+  const profile = { schemaVersion: 1, data: { pond: true } };
+  const body = { profile, targetVersion: 2 };
+  assert.equal((await postJson('/migrate-profile', body)).status, 400);
+  try {
+    hooks.migrateProfile = (input, version) => ({ ...input, schemaVersion: version });
+    hooks.getSettlement = (_state, _outcome, role) => ({ title: role });
+    const migrated = await postJson('/migrate-profile', body);
+    assert.deepEqual(migrated.json, { profile: { ...profile, schemaVersion: 2 } });
+    const settled = await postJson('/settlement', {
+      state: templateState(), outcome: {}, roleIds: ['a', 'b'],
+    });
+    assert.deepEqual(settled.json, { settlements: { a: { title: 'a' }, b: { title: 'b' } } });
+  } finally {
+    delete hooks.migrateProfile;
+    delete hooks.getSettlement;
+  }
+});
